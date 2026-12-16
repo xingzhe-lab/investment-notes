@@ -27,3 +27,26 @@ for j,color in enumerate(['#ccd8cb','#afc5b9','#83a79b','#537f75','#28584f']):
  art+=f'<polygon fill="{color}" points="0,420 {" ".join(pts)} 1000,420"/>'
 print(collections.Counter(x[1] for x in rows),[x[0] for x in rows[:6]])
 open('public/index.html','w',encoding='utf8').write(open('scripts/blog.html','r',encoding='utf8').read().replace('ARTWORK',art).replace('DATASET',json.dumps(rows,ensure_ascii=False).replace('<',r'\u003c')))
+
+# Start Quartz's Explorer closed before the first paint. Keep its native toggle.
+from pathlib import Path
+
+def collapse_explorer(html):
+    return html.replace(
+        '<div class="explorer nav-files-container"',
+        '<div class="explorer nav-files-container collapsed" aria-expanded="false"',
+        1,
+    ).replace(
+        'desktop-explorer" data-mobile="false" aria-expanded="true"',
+        'desktop-explorer" data-mobile="false" aria-expanded="false"',
+        1,
+    )
+
+changed = 0
+for page in Path("public").rglob("*.html"):
+    original = page.read_text(encoding="utf-8")
+    updated = collapse_explorer(original)
+    if updated != original:
+        page.write_text(updated, encoding="utf-8")
+        changed += 1
+print(f"Explorer initially collapsed on {changed} pages")
