@@ -39,7 +39,7 @@
 const data=DATASET,base='https://xingzhe-lab.github.io/investment-notes/',el=id=>document.getElementById(id);
 let topic='',category='全部',offset=0,archive=false,results=[];
 const featured=data.find(r=>r[0]==='《股票作手回忆录》读书笔记');if(featured)el('lead').href=base+featured[3];else document.querySelector('section').hidden=true;
-for(const name of ['全部','读书笔记','投资','杂文','易学','书库','图文']){
+for(const name of ['全部','读书笔记','杂文','书库','图文']){
  const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{topic='';category=name;archive=false;render()};el('cats').insertBefore(btn,el('query'))
 }
 const topics=el('topics');
@@ -88,7 +88,7 @@ function appendBatch(){
  const batch=results.slice(offset,offset+18);
  const cards=batch.map(([title,cat,date,path,subject])=>{
   const a=document.createElement('a');
-  a.className='link';a.dataset.cat=cat;a.href=base+path;a.target='_blank';a.rel='noopener';
+  a.className='link';a.dataset.cat=subject||cat;a.href=base+path;a.target='_blank';a.rel='noopener';
   for(const [tag,text] of [['small',subject?'杂文 · '+subject:cat],['strong',title],['time',date],['span','↗']]){
    const s=document.createElement(tag);s.textContent=text;a.append(s);
   }
