@@ -12,7 +12,9 @@ for url,date in re.findall(r'<loc>(.*?)</loc>\s*<lastmod>([\d-]+)T',src):
  g=k.split('/')[0]
  c='读书笔记' if '/' not in k and '全文' not in k else '书库' if '/' not in k or '书库' in g else '易学' if g=='易学' else '图文' if '卡片' in g or re.match(r'(微信图片|20\d\d-\d\d-\d\dT)',t,re.I) else '投资' if re.search('股|交易|投资|金融|经济|利弗莫尔|期货|市场|基金|货币|炒作|作手',t) else '杂文'
  t=re.sub(r'^\d+(?=《)|（详细版）','',t)
- if c in ('投资', '易学'):
+ if k.startswith('杂文/word-20261216/') and k.count('/')==3:
+  rows.append([t,'杂文',date,url[len(base):],k.split('/')[2]])
+ elif c in ('投资', '易学'):
   rows.append([t, '杂文', date, url[len(base):], c])
  else:
   rows.append([t,c,date,url[len(base):]] + ([topic(t)] if c=='杂文' else []))
