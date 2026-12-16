@@ -1,3 +1,4 @@
+from misc_topics import topic
 import json,re,urllib.parse,random,math,collections
 src=open('public/sitemap.xml',encoding='utf8').read()
 local={k:v['title'] for k,v in json.load(open('public/static/contentIndex.json',encoding='utf8')).items()}
@@ -11,7 +12,7 @@ for url,date in re.findall(r'<loc>(.*?)</loc>\s*<lastmod>([\d-]+)T',src):
  g=k.split('/')[0]
  c='读书笔记' if '/' not in k and '全文' not in k else '书库' if '/' not in k or '书库' in g else '易学' if g=='易学' else '图文' if '卡片' in g or re.match(r'(微信图片|20\d\d-\d\d-\d\dT)',t,re.I) else '投资' if re.search('股|交易|投资|金融|经济|利弗莫尔|期货|市场|基金|货币|炒作|作手',t) else '杂文'
  t=re.sub(r'^\d+(?=《)|（详细版）','',t)
- rows.append([t,c,date,url[len(base):]])
+ rows.append([t,c,date,url[len(base):]] + ([topic(t)] if c=='杂文' else []))
 assert rows and len({x[3] for x in rows})==len(rows)
 picks=['《股票作手回忆录》读书笔记','一分钟看懂微积分','《原则》深度解读','为什么需要微积分','《巴菲特的投资心法》','你学过的历史教会了你什么','《龙头、价值与赛道》','“上帝”的语言']
 rows.sort(key=lambda r:next((i for i,w in enumerate(picks) if w in r[0]),100))
