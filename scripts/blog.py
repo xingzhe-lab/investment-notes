@@ -74,3 +74,16 @@ for page in Path("public").rglob("*.html"):
         page.write_text(updated, encoding="utf-8")
         changed += 1
 print(f"Explorer initially collapsed on {changed} pages")
+
+# Quartz resolves the imported ../attachments links at the site's root.
+import re as _re
+asset_dir=Path("public/杂文/word-20261216/attachments")
+root_assets=Path("public/attachments")
+root_assets.mkdir(exist_ok=True)
+for image in asset_dir.iterdir():
+ if image.is_file() and _re.fullmatch(r"[a-f0-9]{16}[.](?:jpg|png)",image.name):
+  dest=root_assets/image.name
+  if dest.exists():
+   assert dest.read_bytes()==image.read_bytes()
+  else:
+   shutil.copyfile(image,dest)
