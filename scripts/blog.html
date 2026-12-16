@@ -37,10 +37,10 @@
 <button id="back" hidden aria-label="回到顶部" title="回到顶部">↑</button>
 <script>
 const data=DATASET,base='https://xingzhe-lab.github.io/investment-notes/',el=id=>document.getElementById(id);
-let topic='',category='全部',offset=0,archive=false,results=[];
+let topic='',category=location.hash==='#zhengshi'?'政史':'全部',offset=0,archive=false,results=[];
 const featured=data.find(r=>r[0]==='《股票作手回忆录》读书笔记');if(featured)el('lead').href=base+featured[3];else document.querySelector('section').hidden=true;
-for(const name of ['全部','读书笔记','杂文','书库','图文']){
- const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{topic='';category=name;archive=false;render()};el('cats').insertBefore(btn,el('query'))
+for(const name of ['全部','读书笔记','杂文','政史','书库','图文']){
+ const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{topic='';category=name;history.replaceState(null,'',location.pathname+location.search+(name==='政史'?'#zhengshi':''));archive=false;render()};el('cats').insertBefore(btn,el('query'))
 }
 const topics=el('topics');
 const counts=new Map();
@@ -69,7 +69,8 @@ function render(){
  if(archive)results.sort((a,b)=>b[2].localeCompare(a[2]));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',category===b.textContent));
  el('heading').textContent=topic?(term?topic+' · 搜索':topic):term?'搜索结果':archive?'归档 · 按更新日期':category==='全部'?'文章选读':category;
- el('total').textContent='共 '+results.length.toLocaleString()+' 篇';
+ el('query').placeholder=category==='政史'?'搜索书名或作者…':'搜索文章标题…';
+ el('total').textContent='共 '+results.length.toLocaleString()+(category==='政史'?' 本':' 篇');
  document.querySelector('button[onclick="surprise()"]').disabled=!results.length;
  sizes.disconnect();
  list.replaceChildren();
@@ -86,10 +87,10 @@ function fit(card){
 }
 function appendBatch(){
  const batch=results.slice(offset,offset+18);
- const cards=batch.map(([title,cat,date,path,subject])=>{
+ const cards=batch.map(([title,cat,date,path,subject,sections])=>{
   const a=document.createElement('a');
   a.className='link';a.dataset.cat=subject||cat;a.href=base+path;a.target='_blank';a.rel='noopener';
-  for(const [tag,text] of [['small',subject?'杂文 · '+subject:cat],['strong',title],['time',date],['span','↗']]){
+  for(const [tag,text] of [['small',subject?'杂文 · '+subject:cat],['strong',title],['time',sections?sections+' 节 · 查看目录':date],['span','↗']]){
    const s=document.createElement(tag);s.textContent=text;a.append(s);
   }
   return a;
@@ -99,15 +100,16 @@ function appendBatch(){
  offset+=cards.length;
  more.hidden=offset===results.length;
  el('progress').textContent=!offset?'未找到文章，请换个关键词或栏目。':
-  more.hidden?'已看完全部 '+offset+' 篇':'已加载 '+offset+' / '+results.length+' 篇';
+  more.hidden?'已看完全部 '+offset+(category==='政史'?' 本':' 篇'):'已加载 '+offset+' / '+results.length+(category==='政史'?' 本':' 篇');
 }
-function showArchive(){topic='';category='全部';archive=true;el('query').value='';render();el('cats').scrollIntoView()}
+function showArchive(){history.replaceState(null,'',location.pathname);topic='';category='全部';archive=true;el('query').value='';render();el('cats').scrollIntoView()}
 function surprise(){if(!results.length)return;let arr=results;window.open(base+arr[Math.floor(Math.random()*arr.length)][3],'_blank','noopener')}
 more.onclick=appendBatch;
 el('query').oninput=render;
 el('back').onclick=()=>window.scrollTo(0,0);
 window.addEventListener('scroll',()=>{el('back').hidden=window.scrollY<700},{passive:true});
 render();
+if(category==='政史')el('cats').scrollIntoView();
 if('IntersectionObserver' in window){
  const observer=new IntersectionObserver(entries=>{
   if(entries.some(e=>e.isIntersecting)&&offset<results.length)appendBatch();

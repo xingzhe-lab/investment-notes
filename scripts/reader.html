@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>政史 · 行者手记</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:80px}body{margin:0 auto;padding:0 5% 72px;max-width:980px;color:#233c34;background:#faf9f4;font:16px/1.75 system-ui,"Microsoft Yahei",sans-serif}header,footer{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 0;border-bottom:1px solid #dddcd1}header{position:sticky;top:0;background:#faf9f4;z-index:1}header a:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}header a:first-child{flex-shrink:0}a{color:#24604e;text-decoration:none}a:hover{color:#b64e35}h1{font:700 clamp(25px,4vw,36px)/1.5 SimSun,serif;margin:30px 0 12px}small{color:#8c4d34}input{font:inherit;background:#fffefa;border:1px solid #d9ded5;border-radius:7px;width:100%;padding:9px 16px;margin:15px 0}main a{display:block;padding:12px 2px;border-bottom:1px solid #e4e5dc}article{font:19px/1.95 "Noto Serif SC",SimSun,serif;overflow-wrap:anywhere;white-space:pre-wrap;margin:24px 0 40px;color:#202e29}img{max-width:100%;height:auto;display:block;margin:auto}footer{border-top:1px solid #dddcd1;border-bottom:0}footer a{padding:8px}button{cursor:pointer}body.dark{background:#182721;color:#eee}body.dark header{background:#182721}body.dark article,body.dark a,body.dark small{color:#d6e5db}
+</style>
+<header><a href="../#zhengshi">‹ 政史书架</a><a id="name" href="#"></a></header>
+<main>正在读取目录…</main>
+<script>
+const id=location.search.slice(1),main=document.querySelector('main'),nameLink=document.querySelector('#name');
+let book,chapters,version=0,cache;
+function node(tag,text,href){
+ const a=document.createElement(tag);a.textContent=text;if(href)a.href=href;return a
+}
+function error(){
+ main.replaceChildren(node('p','加载失败，请检查网络或使用新版浏览器。'),node('button','重新加载'));main.lastChild.onclick=()=>location.reload()
+}
+async function load(url){const r=await fetch(url);if(!r.ok)throw Error(r.status);return r}
+function renderText(text){
+ const article=node('article','');
+ let pos=0;
+ for(const m of text.matchAll(/!\[([^\]\n]*)\]\((https:\/\/wizardsnotes-images-hk\.oss-cn-hongkong\.aliyuncs\.com\/[^)\s]+)\)|\*\*([^*\n]+)\*\*/g)){
+  article.append(text.slice(pos,m.index));
+  if(m[2]){
+   const img=document.createElement('img');img.alt=m[1]||'插图';img.loading='lazy';img.referrerPolicy='no-referrer';img.src=m[2];article.append(img)
+  }else article.append(node('strong',m[3]));
+  pos=m.index+m[0].length
+ }
+ article.append(text.slice(pos));return article
+}
+async function show(){
+ const v=++version,n=Number(location.hash.slice(1));
+ scrollTo(0,0);document.title=book+' · 政史';main.replaceChildren();
+ if(!Number.isInteger(n)||n<1||n>chapters.length){
+  const input=node('input',''),list=node('div','');input.type='search';input.placeholder='搜索本书章节';input.setAttribute('aria-label',input.placeholder);
+  main.append(node('h1',book),node('small','目录 · 共 '+chapters.length+' 节'),input,list);
+  input.oninput=()=>{
+   list.replaceChildren();chapters.forEach(([t],i)=>{if(t.toLowerCase().includes(input.value.trim().toLowerCase()))list.append(node('a',t,'#'+(i+1)))});
+   if(!list.children.length)list.textContent='没有匹配的章节'
+  };input.oninput();return
+ }
+ const [title,part,index]=chapters[n-1];document.title=title+' · '+book;
+ main.append(node('h1',title),node('small','第 '+n+' / '+chapters.length+' 节'),node('p','正在加载正文…'));
+ try{
+  if(cache?.part!==part){
+   const r=await load(id+'-'+part+'.bin');
+   const data=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+   if(v!==version)return;cache={part,data}
+  }
+  let text=cache.data[index];
+  if(text.split('\n',1)[0].trim()===title)text=text.slice(text.indexOf('\n')+1).trimStart();
+  const foot=node('footer','');
+  foot.append(n>1?node('a','‹ 上一节','#'+(n-1)):node('span',''),node('a','本书目录','#'),n<chapters.length?node('a','下一节 ›','#'+(n+1)):node('span',''));
+  main.lastChild.remove();main.append(renderText(text),foot);scrollTo(0,0)
+ }catch(e){if(v===version)error()}
+}
+load('books.json').then(r=>r.json()).then(all=>{
+ [book,chapters]=all[id];nameLink.textContent=book+' · 目录';window.onhashchange=show;show()
+}).catch(error)
+</script></html>

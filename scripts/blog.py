@@ -19,6 +19,24 @@ for url,date in re.findall(r'<loc>(.*?)</loc>\s*<lastmod>([\d-]+)T',src):
 assert rows and len({x[3] for x in rows})==len(rows)
 picks=['《股票作手回忆录》读书笔记','一分钟看懂微积分','《原则》深度解读','为什么需要微积分','《巴菲特的投资心法》','你学过的历史教会了你什么','《龙头、价值与赛道》','“上帝”的语言']
 rows.sort(key=lambda r:next((i for i,w in enumerate(picks) if w in r[0]),100))
+from pathlib import Path
+import shutil, zipfile
+library = Path("public/zhengshi")
+library.mkdir(exist_ok=True)
+for pack in sorted(Path("zhengshi-library").glob("*.zip")):
+ with zipfile.ZipFile(pack) as archive:
+  for item in archive.namelist():
+   if not re.fullmatch(r"([0-9a-f]{12}-\d+\.bin|books\.json)", item):
+    raise ValueError(item)
+   (library / item).write_bytes(archive.read(item))
+shutil.copyfile("scripts/reader.html", library/"index.html")
+books = json.loads((library/"books.json").read_bytes())
+for code,(title,chapters) in books.items():
+ for _,part,_ in chapters:
+  assert (library/f"{code}-{part}.bin").is_file()
+ rows.append([title,"政史","2026-12-16","zhengshi/?"+code,None,len(chapters)])
+print("History books",len(books),"sections",sum(len(c) for _,c in books.values()))
+
 random.seed(22)
 art=''
 for j,color in enumerate(['#ccd8cb','#afc5b9','#83a79b','#537f75','#28584f']):
