@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="alternate" type="application/rss+xml" href="./index.xml"><title>行者手记 · 阅读与思考</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1110px;padding:0 5% 70px;background:#faf9f4;color:#1c3832;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}header,nav,footer,.bar,.link{display:flex;align-items:center;gap:20px}header,.bar,footer{justify-content:space-between}header{height:90px}b,h1,h2,.link strong{font-family:"Songti SC",SimSun,serif}b{font-size:24px;letter-spacing:3px}i{font:normal 21px SimSun;background:#b64e35;color:white;padding:6px;margin-right:10px;border-radius:4px}button,input{color:inherit;background:none;border:0;font:inherit}a{color:inherit;text-decoration:none}button,a{cursor:pointer}button:hover,a:hover,.link:hover strong{color:#b64e35}section{position:relative;isolation:isolate;background:#ebece2;overflow:hidden;padding:42px 5%;border-radius:6px}svg{position:absolute;height:100%;width:78%;right:0;bottom:0;z-index:-1}small,time,footer{font-size:13px;color:#62736b}section small{color:#a3432b;letter-spacing:3px}h1{font-size:clamp(34px,4vw,52px);margin:12px 0;letter-spacing:4px;line-height:1.35}p{margin:0 0 25px}section a,nav .on{background:#204d44;color:white;border-radius:4px;padding:10px 18px;display:inline-block}section a:hover{color:#ffe1b0}nav{margin:32px 0 18px;gap:6px;flex-wrap:wrap}nav button,nav .on{padding:6px 13px}input{margin-left:auto;border-bottom:1px solid #98aaa0;width:200px;padding:7px}h2{font-size:25px;margin:12px 0}.link{padding:20px 0;border-top:1px solid #dadfd6}.link strong{flex:1;font-size:20px;line-height:1.55;overflow-wrap:anywhere}.link small{width:62px}.link span{color:#a3432b}footer{border-top:1px solid #dadfd6;padding:22px 0}button:disabled{opacity:.38;cursor:default}header button{padding:0}
+@media(max-width:720px){header{height:72px}b{font-size:20px}svg{width:110%;height:62%}section{padding:24px 6% 90px}section a{font-size:13px}nav{margin:20px 0 6px;gap:1px}nav button,nav .on{padding:5px 8px;font-size:14px}input{width:100%;margin-top:10px}.link{display:grid;grid-template-columns:1fr auto;gap:5px;padding:16px 0}.link strong{grid-row:1;grid-column:1/3;font-size:18px}.link span{display:none}header div{display:flex;gap:10px;font-size:13px}footer{gap:4px}}
+</style>
+<header><a href="./index.html"><b><i>行</i>行者手记</b></a><div><button onclick="showArchive()">文章归档</button>　<button onclick="surprise()">随机读一篇 ↗</button></div></header>
+<section><svg viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true"><circle cx="733" cy="103" r="53" fill="#ce6547"/>ARTWORK<path d="M485 92q13 -3 22 7q4 -12 19 -15M540 64q10 -1 15 6q4 -8 14 -10M451 118q9 -2 15 5q5 -8 13 -9" stroke="#244139" stroke-width="2" fill="none"/></svg>
+<small>卷首选读 · 投资经典</small><h1>股票作手回忆录</h1><p>从利弗莫尔的起落，读懂交易中的人性。</p><a id="lead" target="_blank" rel="noopener">阅读笔记　↗</a></section>
+<nav id="cats"><input type="search" id="query" aria-label="搜索标题" placeholder="搜索文章标题…"></nav>
+<div class="bar" id="top"><h2 id="heading"></h2><small id="total"></small></div><main id="list"></main>
+<footer><button id="prev">← 上一页</button><span id="page"></span><button id="next">下一页 →</button></footer>
+<script>
+const data=DATASET,base='https://xingzhe-lab.github.io/investment-notes/',el=id=>document.getElementById(id);
+let category='全部',offset=0,archive=false,results=[];
+const featured=data.find(r=>r[0]==='《股票作手回忆录》读书笔记');if(featured)el('lead').href=base+featured[3];else document.querySelector('section').hidden=true;
+for(const name of ['全部','读书笔记','投资','杂文','易学','书库','图文']){
+ const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{category=name;archive=false;render()};el('cats').insertBefore(btn,el('query'))
+}
+function render(n=0){
+ offset=n;const term=el('query').value.trim().toLowerCase();
+ results=data.filter(r=>(category==='全部'||category===r[1])&&r[0].toLowerCase().includes(term));
+ if(archive)results.sort((a,b)=>b[2].localeCompare(a[2]));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',category===b.textContent));
+ el('heading').textContent=term?'搜索结果':archive?'归档 · 按更新日期':category==='全部'?'文章选读':category;
+ el('total').textContent='共 '+results.length.toLocaleString()+' 篇';el('list').textContent=results.length?'':'未找到文章，请换个关键词或栏目。';
+ for(const [title,cat,date,path] of results.slice(n,n+15)){
+ let a=document.createElement('a');a.className='link';a.href=base+path;a.target='_blank';a.rel='noopener';
+ for(const [tag,text] of [['small',cat],['strong',title],['time',date],['span','↗']]){
+ let s=document.createElement(tag);s.textContent=text;a.append(s)}
+ el('list').append(a)}
+ el('prev').disabled=n===0;el('next').disabled=n+15>=results.length;
+ el('page').textContent=results.length?(n/15+1)+' / '+Math.ceil(results.length/15):''
+}
+function turn(n){render(n);el('cats').scrollIntoView()}
+function showArchive(){category='全部';archive=true;el('query').value='';turn(0)}
+function surprise(){let arr=results.length?results:data;window.open(base+arr[Math.floor(Math.random()*arr.length)][3],'_blank','noopener')}
+el('prev').onclick=()=>turn(offset-15);el('next').onclick=()=>turn(offset+15);el('query').oninput=()=>render();render()
+</script></html>

@@ -1,0 +1,29 @@
+import json,re,urllib.parse,random,math,collections
+src=open('public/sitemap.xml',encoding='utf8').read()
+local={k:v['title'] for k,v in json.load(open('public/static/contentIndex.json',encoding='utf8')).items()}
+base='https://xingzhe-lab.github.io/investment-notes/'
+rows=[]
+for url,date in re.findall(r'<loc>(.*?)</loc>\s*<lastmod>([\d-]+)T',src):
+ assert url.startswith(base)
+ k=urllib.parse.unquote(url[len(base):])
+ if k.endswith('/') or k.startswith('tags/'):continue
+ t=local.get(k,k.split('/')[-1].replace('---',' — ').replace('-',' '))
+ g=k.split('/')[0]
+ c='读书笔记' if '/' not in k and '全文' not in k else '书库' if '/' not in k or '书库' in g else '易学' if g=='易学' else '图文' if '卡片' in g or re.match(r'(微信图片|20\d\d-\d\d-\d\dT)',t,re.I) else '投资' if re.search('股|交易|投资|金融|经济|利弗莫尔|期货|市场|基金|货币|炒作|作手',t) else '杂文'
+ t=re.sub(r'^\d+(?=《)|（详细版）','',t)
+ rows.append([t,c,date,url[len(base):]])
+assert rows and len({x[3] for x in rows})==len(rows)
+picks=['《股票作手回忆录》读书笔记','一分钟看懂微积分','《原则》深度解读','为什么需要微积分','《巴菲特的投资心法》','你学过的历史教会了你什么','《龙头、价值与赛道》','“上帝”的语言']
+rows.sort(key=lambda r:next((i for i,w in enumerate(picks) if w in r[0]),100))
+random.seed(22)
+art=''
+for j,color in enumerate(['#ccd8cb','#afc5b9','#83a79b','#537f75','#28584f']):
+ pts=[]
+ z=0
+ for x in range(0,1001,2):
+  z=.91*z+random.uniform(-3,3)
+  y=210+35*j-100*math.sin(x/130+j*1.8)-45*math.sin(x/70+j*3)+z+max(0,550-x)*.6
+  pts.append(f'{x},{int(y)}')
+ art+=f'<polygon fill="{color}" points="0,420 {" ".join(pts)} 1000,420"/>'
+print(collections.Counter(x[1] for x in rows),[x[0] for x in rows[:6]])
+open('public/index.html','w',encoding='utf8').write(open('scripts/blog.html','r',encoding='utf8').read().replace('ARTWORK',art).replace('DATASET',json.dumps(rows,ensure_ascii=False).replace('<',r'\u003c')))
