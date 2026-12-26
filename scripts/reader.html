@@ -1,9 +1,15 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>政史 · 行者手记</title>
 <style>
 *{box-sizing:border-box}html{scroll-padding-top:80px}body{margin:0 auto;padding:0 5% 72px;max-width:980px;color:#233c34;background:#faf9f4;font:16px/1.75 system-ui,"Microsoft Yahei",sans-serif}header,footer{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 0;border-bottom:1px solid #dddcd1}header{position:sticky;top:0;background:#faf9f4;z-index:1}header a:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}header a:first-child{flex-shrink:0}a{color:#24604e;text-decoration:none}a:hover{color:#b64e35}h1{font:700 clamp(25px,4vw,36px)/1.5 SimSun,serif;margin:30px 0 12px}small{color:#8c4d34}input{font:inherit;background:#fffefa;border:1px solid #d9ded5;border-radius:7px;width:100%;padding:9px 16px;margin:15px 0}main a{display:block;padding:12px 2px;border-bottom:1px solid #e4e5dc}article{font:22px/1.95 "Noto Serif SC",SimSun,serif;overflow-wrap:anywhere;white-space:pre-wrap;margin:24px 0 40px;color:#202e29}img{max-width:100%;height:auto;display:block;margin:auto}footer{border-top:1px solid #dddcd1;border-bottom:0}footer a{padding:8px}button{cursor:pointer}body.dark{background:#182721;color:#eee}body.dark header{background:#182721}body.dark article,body.dark a,body.dark small{color:#d6e5db}
+html:has(main article){overscroll-behavior-x:contain}
+main:has(article){touch-action:pan-y pinch-zoom}
+.swipe-tip{display:none}
+@media (any-pointer:coarse){.swipe-tip{display:block;margin:6px 0;color:#66766e;font:15px/1.6 system-ui,sans-serif}}
+#swipeCue{position:fixed;bottom:calc(30px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;white-space:nowrap;border-radius:28px;padding:9px 20px;color:#fffdf5;background:#193e37;box-shadow:0 4px 18px #10272229}
 </style>
 <header><a href="../#zhengshi">‹ 政史书架</a><a id="name" href="#"></a></header>
 <main>正在读取目录…</main>
+<div id="swipeCue" hidden>← 松开看下一节</div>
 <script>
 const id=location.search.slice(1),main=document.querySelector('main'),nameLink=document.querySelector('#name');
 let book,chapters,version=0,cache;
@@ -26,7 +32,63 @@ function renderText(text){
  }
  article.append(text.slice(pos));return article
 }
+// Claim only horizontal drags. Never interrupt a pinch or a scrollable table.
+const swipeCue=document.getElementById('swipeCue')
+let swipe=null
+function cancelSwipe(){
+ swipe=null
+ swipeCue.hidden=true
+}
+function canSwipe(){
+ return !window.getSelection()?.toString() &&
+  (window.visualViewport?.scale??1)<=1.05
+}
+function track(t){
+ const dx=swipe.x-t.clientX,dy=Math.abs(swipe.y-t.clientY)
+ if(!swipe.locked){
+  if(Math.max(Math.abs(dx),dy)<7)return
+  if(dx<0||dy>dx||Math.abs(scrollY-swipe.top)>12)return cancelSwipe()
+  swipe.locked=true
+ }
+ swipe.ready=dx>=Math.max(50,Math.min(82,innerWidth*.14)) && dx>1.35*dy
+ swipeCue.hidden=!swipe.ready
+}
+document.addEventListener('touchstart',event=>{
+ cancelSwipe()
+ if(event.touches.length!==1||!canSwipe())return
+ const next=main.querySelector('[rel="next"]')
+ if(!next)return
+ const t=event.touches[0]
+ if(t.clientX<14||t.clientX>innerWidth-14)return
+ if(event.target.closest('header,footer,nav,button,input,select,textarea,img,video,audio,iframe,[contenteditable]'))return
+ for(let el=event.target;el&&el!==document.body;el=el.parentElement){
+  if(el.scrollWidth>el.clientWidth+2&&/auto|scroll/.test(getComputedStyle(el).overflowX))return
+ }
+ swipe={id:t.identifier,x:t.clientX,y:t.clientY,top:scrollY,next:next.hash}
+},{passive:true})
+document.addEventListener('touchmove',event=>{
+ if(!swipe)return
+ const t=event.touches[0]
+ if(event.touches.length!==1||t.identifier!==swipe.id||!canSwipe())return cancelSwipe()
+ track(t)
+ if(swipe?.locked&&event.cancelable)event.preventDefault()
+},{passive:false})
+document.addEventListener('touchcancel',cancelSwipe,{passive:true})
+document.addEventListener('touchend',event=>{
+ if(!swipe)return
+ const t=event.changedTouches[0]
+ if(!t||event.touches.length||t.identifier!==swipe.id||!canSwipe())return cancelSwipe()
+ track(t)
+ const next=swipe?.ready&&swipe.next
+ cancelSwipe()
+ if(next){
+  if(event.cancelable)event.preventDefault()
+  location.hash=next
+ }
+},{passive:false})
+
 async function show(){
+ cancelSwipe();
  const v=++version,n=Number(location.hash.slice(1));
  scrollTo(0,0);document.title=book+' · 政史';main.replaceChildren();
  if(!Number.isInteger(n)||n<1||n>chapters.length){
@@ -49,7 +111,13 @@ async function show(){
   if(text.split('\n',1)[0].trim()===title)text=text.slice(text.indexOf('\n')+1).trimStart();
   const foot=node('footer','');
   foot.append(n>1?node('a','‹ 上一节','#'+(n-1)):node('span',''),node('a','本书目录','#'),n<chapters.length?node('a','下一节 ›','#'+(n+1)):node('span',''));
-  main.lastChild.remove();main.append(renderText(text),foot);scrollTo(0,0)
+  main.lastChild.remove();
+  if(n<chapters.length){
+   foot.lastElementChild.rel='next';
+   const tip=node('span','在正文向左滑动，松开看下一节');
+   tip.className='swipe-tip';main.append(tip)
+  }
+  main.append(renderText(text),foot);scrollTo(0,0)
  }catch(e){if(v===version)error()}
 }
 load('books.json').then(r=>r.json()).then(all=>{
