@@ -66,10 +66,20 @@ def collapse_explorer(html):
         1,
     )
 
+# Keep ordinary articles in shelf order. The history reader handles its own chapters.
+import hashlib
+shelf_rows = [[row[3],row[1],row[4] if row[1]=='杂文' else None] for row in rows if row[1]!='政史']
+swipe_code = Path('scripts/shelf-swipe.js').read_text(encoding='utf8')
+swipe_code = swipe_code.replace('/*SHELF_ROWS*/[]',json.dumps(shelf_rows,ensure_ascii=False,separators=(',',':')))
+swipe_name = 'shelf-swipe-'+hashlib.sha256(swipe_code.encode()).hexdigest()[:12]+'.js'
+Path('public',swipe_name).write_text(swipe_code,encoding='utf8')
+swipe_tag = f'<script defer data-persist="true" src="/investment-notes/{swipe_name}"></script>'
 changed = 0
 for page in Path("public").rglob("*.html"):
     original = page.read_text(encoding="utf-8")
     updated = collapse_explorer(original)
+    if 'id="quartz-root"' in updated and '</head>' in updated:
+        updated = updated.replace('</head>',swipe_tag+'</head>',1)
     if updated != original:
         page.write_text(updated, encoding="utf-8")
         changed += 1

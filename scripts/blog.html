@@ -85,11 +85,16 @@ function fit(card){
  const span=Math.ceil((card.getBoundingClientRect().height+18)/2);
  card.style.gridRowEnd='span '+span;
 }
+function readingUrl(path){
+ const url=new URL(path,base);
+ if(topic)url.searchParams.set('subject',topic);
+ return url.href;
+}
 function appendBatch(){
  const batch=results.slice(offset,offset+18);
  const cards=batch.map(([title,cat,date,path,subject,sections])=>{
   const a=document.createElement('a');
-  a.className='link';a.dataset.cat=subject||cat;a.href=base+path;a.target='_blank';a.rel='noopener';
+  a.className='link';a.dataset.cat=subject||cat;a.href=readingUrl(path);a.target='_blank';a.rel='noopener';
   for(const [tag,text] of [['small',subject?'杂文 · '+subject:cat],['strong',title],['time',sections?sections+' 节 · 查看目录':date],['span','↗']]){
    const s=document.createElement(tag);s.textContent=text;a.append(s);
   }
@@ -103,7 +108,7 @@ function appendBatch(){
   more.hidden?'已看完全部 '+offset+(category==='政史'?' 本':' 篇'):'已加载 '+offset+' / '+results.length+(category==='政史'?' 本':' 篇');
 }
 function showArchive(){history.replaceState(null,'',location.pathname);topic='';category='全部';archive=true;el('query').value='';render();el('cats').scrollIntoView()}
-function surprise(){if(!results.length)return;let arr=results;window.open(base+arr[Math.floor(Math.random()*arr.length)][3],'_blank','noopener')}
+function surprise(){if(!results.length)return;let arr=results;window.open(readingUrl(arr[Math.floor(Math.random()*arr.length)][3]),'_blank','noopener')}
 more.onclick=appendBatch;
 el('query').oninput=render;
 el('back').onclick=()=>window.scrollTo(0,0);
