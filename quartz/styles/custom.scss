@@ -54,6 +54,10 @@
     }
   }
 
+  body[data-slug="杂文/为什么需要微积分？"] .center > article {
+    font-size: 1.375rem;
+  }
+
   // Keep the existing difference between short notes and full books.
   .center > article :is(p, li, blockquote, tbody, td, th) {
     line-height: 1.45;
