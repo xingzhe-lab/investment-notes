@@ -39,7 +39,7 @@
 @media all and ($mobile) {
   .center > article {
     font-size: 1.25rem;
-    line-height: 2;
+    line-height: 2.15;
 
     > h1 {
       font-size: 2rem;
@@ -54,9 +54,11 @@
     }
   }
 
-  // Quartz gives paragraphs and list items a fixed 1.6rem line height in its
-  // base stylesheet. Override it only for the complete-book archive so 20px
-  // mobile body text renders at an effective line height of about 40px.
+  // Keep the existing difference between short notes and full books.
+  .center > article :is(p, li, blockquote, tbody, td, th) {
+    line-height: 1.45;
+  }
+
   body[data-slug^="投资书库全文/"] .center > article {
     p,
     li,
@@ -64,7 +66,7 @@
     tbody,
     td,
     th {
-      line-height: 2;
+      line-height: 2.15;
     }
   }
 }
