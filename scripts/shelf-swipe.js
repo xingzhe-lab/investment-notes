@@ -73,7 +73,11 @@ document.addEventListener('touchend',event=>{
 },{passive:false})
 
 
+let activePage=''
 function install(){
+ const key=location.pathname+location.search
+ if(activePage===key&&swipeCue.isConnected&&document.getElementById('shelf-arrows'))return
+ activePage=key
  cancelSwipe()
  document.querySelectorAll('#shelf-arrows,#shelf-swipe-hint,#shelf-swipe-cue,#shelf-swipe-css').forEach(el=>el.remove())
  const article=document.querySelector('#quartz-body > .center > article')
@@ -110,3 +114,4 @@ document.addEventListener('nav',install)
 window.addEventListener('pageshow',install)
 install()
 })()
+
