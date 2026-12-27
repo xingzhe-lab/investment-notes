@@ -38,10 +38,12 @@
 <button id="back" hidden aria-label="回到顶部" title="回到顶部">↑</button>
 <script>
 const data=DATASET,base='https://xingzhe-lab.github.io/investment-notes/',el=id=>document.getElementById(id);
-let topic='',category=location.hash==='#zhengshi'?'政史':location.hash==='#yixue'?'易学':'全部',offset=0,archive=false,results=[];
+let batch=location.hash==='#word-20261227';
+const inBatch=row=>row[3].includes('/word-20261227/');
+let topic='',category=batch?'杂文':location.hash==='#zhengshi'?'政史':location.hash==='#yixue'?'易学':'全部',offset=0,archive=false,results=[];
 const featured=data.find(r=>r[0]==='《股票作手回忆录》读书笔记');if(featured)el('lead').href=base+featured[3];else document.querySelector('section').hidden=true;
 for(const name of ['全部','读书笔记','杂文','政史','易学','书库','图文']){
- const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{topic='';category=name;history.replaceState(null,'',location.pathname+location.search+(name==='政史'?'#zhengshi':name==='易学'?'#yixue':''));archive=false;render()};el('cats').insertBefore(btn,el('query'))
+ const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{batch=false;topic='';category=name;history.replaceState(null,'',location.pathname+location.search+(name==='政史'?'#zhengshi':name==='易学'?'#yixue':''));archive=false;render()};el('cats').insertBefore(btn,el('query'))
 }
 const topics=el('topics');
 const counts=new Map();
@@ -64,12 +66,19 @@ for(const [key,count] of [['',miscTotal],...[...counts].sort((a,b)=>b[1]-a[1])])
 }
 function render(){
  topics.hidden=category!=='杂文';
- for(const btn of topics.children)btn.setAttribute('aria-pressed',String(btn.dataset.topic===topic));
+ for(const btn of topics.children){
+  const key=btn.dataset.topic;
+  const count=batch?data.filter(r=>inBatch(r)&&(!key||r[4]===key)).length:(key?counts.get(key):miscTotal);
+  btn.hidden=!count;
+  btn.querySelector('span').textContent=count;
+  btn.setAttribute('aria-pressed',String(key===topic));
+ }
  offset=0;const term=el('query').value.trim().toLowerCase();
- results=data.filter(r=>(category==='全部'||category===r[1])&&(!topic||topic===r[4])&&r[0].toLowerCase().includes(term));
+ results=data.filter(r=>(!batch||inBatch(r))&&(category==='全部'||category===r[1])&&(!topic||topic===r[4])&&r[0].toLowerCase().includes(term));
  if(archive)results.sort((a,b)=>b[2].localeCompare(a[2]));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',category===b.textContent));
  el('heading').textContent=topic?(term?topic+' · 搜索':topic):term?'搜索结果':archive?'归档 · 按更新日期':category==='全部'?'文章选读':category;
+ if(batch)el('heading').textContent='12 月 27 日杂文选集'+(topic?' · '+topic:'');
  el('query').placeholder=['政史','易学'].includes(category)?'搜索书名或作者…':'搜索文章标题…';
  el('total').textContent='共 '+results.length.toLocaleString()+(['政史','易学'].includes(category)?' 本':' 篇');
  document.querySelector('button[onclick="surprise()"]').disabled=!results.length;
@@ -108,14 +117,14 @@ function appendBatch(){
  el('progress').textContent=!offset?'未找到文章，请换个关键词或栏目。':
   more.hidden?'已看完全部 '+offset+(['政史','易学'].includes(category)?' 本':' 篇'):'已加载 '+offset+' / '+results.length+(['政史','易学'].includes(category)?' 本':' 篇');
 }
-function showArchive(){history.replaceState(null,'',location.pathname);topic='';category='全部';archive=true;el('query').value='';render();el('cats').scrollIntoView()}
+function showArchive(){batch=false;history.replaceState(null,'',location.pathname);topic='';category='全部';archive=true;el('query').value='';render();el('cats').scrollIntoView()}
 function surprise(){if(!results.length)return;let arr=results;window.open(readingUrl(arr[Math.floor(Math.random()*arr.length)][3]),'_blank','noopener')}
 more.onclick=appendBatch;
 el('query').oninput=render;
 el('back').onclick=()=>window.scrollTo(0,0);
 window.addEventListener('scroll',()=>{el('back').hidden=window.scrollY<700},{passive:true});
 render();
-if(['政史','易学'].includes(category))el('cats').scrollIntoView();
+if(batch||['政史','易学'].includes(category))el('cats').scrollIntoView();
 if('IntersectionObserver' in window){
  const observer=new IntersectionObserver(entries=>{
   if(entries.some(e=>e.isIntersecting)&&offset<results.length)appendBatch();
