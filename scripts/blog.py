@@ -23,21 +23,26 @@ picks=['《股票作手回忆录》读书笔记','一分钟看懂微积分','《
 rows.sort(key=lambda r:next((i for i,w in enumerate(picks) if w in r[0]),100))
 from pathlib import Path
 import shutil, zipfile
-library = Path("public/zhengshi")
-library.mkdir(exist_ok=True)
-for pack in sorted(Path("zhengshi-library").glob("*.zip")):
- with zipfile.ZipFile(pack) as archive:
-  for item in archive.namelist():
-   if not re.fullmatch(r"([0-9a-f]{12}-\d+\.bin|books\.json)", item):
-    raise ValueError(item)
-   (library / item).write_bytes(archive.read(item))
-shutil.copyfile("scripts/reader.html", library/"index.html")
-books = json.loads((library/"books.json").read_bytes())
-for code,(title,chapters) in books.items():
- for _,part,_ in chapters:
-  assert (library/f"{code}-{part}.bin").is_file()
- rows.append([title,"政史","2026-12-16","zhengshi/?"+code,None,len(chapters)])
-print("History books",len(books),"sections",sum(len(c) for _,c in books.values()))
+def add_library(shelf,category,added):
+ library = Path("public")/shelf
+ library.mkdir(exist_ok=True)
+ for pack in sorted(Path(shelf+"-library").glob("*.zip")):
+  with zipfile.ZipFile(pack) as archive:
+   for item in archive.namelist():
+    if not re.fullmatch(r"([0-9a-f]{12}-\d+\.bin|books\.json)", item):
+     raise ValueError(item)
+    (library/item).write_bytes(archive.read(item))
+ reader=Path("scripts/reader.html").read_text(encoding="utf8")
+ (library/"index.html").write_text(reader.replace("政史",category).replace("#zhengshi","#"+shelf),encoding="utf8")
+ books=json.loads((library/"books.json").read_bytes())
+ for code,(title,chapters) in books.items():
+  for _,part,_ in chapters:
+   assert (library/f"{code}-{part}.bin").is_file()
+  rows.append([title,category,added,shelf+"/?"+code,None,len(chapters)])
+ print(category,len(books),"books",sum(len(c) for _,c in books.values()),"sections")
+
+add_library("zhengshi","政史","2026-12-16")
+add_library("yixue","易学","2026-12-27")
 
 random.seed(22)
 art=''
@@ -66,9 +71,9 @@ def collapse_explorer(html):
         1,
     )
 
-# Keep ordinary articles in shelf order. The history reader handles its own chapters.
+# Keep ordinary articles in shelf order. Book readers handle their own chapters.
 import hashlib
-shelf_rows = [[row[3],row[1],row[4] if row[1]=='杂文' else None] for row in rows if row[1]!='政史']
+shelf_rows = [[row[3],row[1],row[4] if row[1]=='杂文' else None] for row in rows if row[1] not in ('政史','易学')]
 swipe_code = Path('scripts/shelf-swipe.js').read_text(encoding='utf8')
 swipe_code = swipe_code.replace('/*SHELF_ROWS*/[]',json.dumps(shelf_rows,ensure_ascii=False,separators=(',',':')))
 swipe_name = 'shelf-swipe-'+hashlib.sha256(swipe_code.encode()).hexdigest()[:12]+'.js'

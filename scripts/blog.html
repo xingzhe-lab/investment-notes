@@ -26,6 +26,7 @@
 #topics button[aria-pressed=true]{background:#204d44;color:white}
 #topics span{margin-left:6px;opacity:.78;font-size:12px;font-variant-numeric:tabular-nums}
 @media(max-width:600px){#topics{gap:5px 2px}#topics button{font-size:13px;padding:3px 6px}#topics span{margin-left:4px;font-size:11px}}
+@media(max-width:720px){#cats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#cats input{grid-column:1/-1}#cats button{padding:6px 1px}}
 </style>
 <header><a href="./index.html"><b><i>行</i>行者手记</b></a><div><button onclick="showArchive()">文章归档</button>　<button onclick="surprise()">随机读一篇 ↗</button></div></header>
 <section><svg viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true"><circle cx="733" cy="103" r="53" fill="#ce6547"/>ARTWORK<path d="M485 92q13 -3 22 7q4 -12 19 -15M540 64q10 -1 15 6q4 -8 14 -10M451 118q9 -2 15 5q5 -8 13 -9" stroke="#244139" stroke-width="2" fill="none"/></svg>
@@ -37,10 +38,10 @@
 <button id="back" hidden aria-label="回到顶部" title="回到顶部">↑</button>
 <script>
 const data=DATASET,base='https://xingzhe-lab.github.io/investment-notes/',el=id=>document.getElementById(id);
-let topic='',category=location.hash==='#zhengshi'?'政史':'全部',offset=0,archive=false,results=[];
+let topic='',category=location.hash==='#zhengshi'?'政史':location.hash==='#yixue'?'易学':'全部',offset=0,archive=false,results=[];
 const featured=data.find(r=>r[0]==='《股票作手回忆录》读书笔记');if(featured)el('lead').href=base+featured[3];else document.querySelector('section').hidden=true;
-for(const name of ['全部','读书笔记','杂文','政史','书库','图文']){
- const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{topic='';category=name;history.replaceState(null,'',location.pathname+location.search+(name==='政史'?'#zhengshi':''));archive=false;render()};el('cats').insertBefore(btn,el('query'))
+for(const name of ['全部','读书笔记','杂文','政史','易学','书库','图文']){
+ const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{topic='';category=name;history.replaceState(null,'',location.pathname+location.search+(name==='政史'?'#zhengshi':name==='易学'?'#yixue':''));archive=false;render()};el('cats').insertBefore(btn,el('query'))
 }
 const topics=el('topics');
 const counts=new Map();
@@ -69,8 +70,8 @@ function render(){
  if(archive)results.sort((a,b)=>b[2].localeCompare(a[2]));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',category===b.textContent));
  el('heading').textContent=topic?(term?topic+' · 搜索':topic):term?'搜索结果':archive?'归档 · 按更新日期':category==='全部'?'文章选读':category;
- el('query').placeholder=category==='政史'?'搜索书名或作者…':'搜索文章标题…';
- el('total').textContent='共 '+results.length.toLocaleString()+(category==='政史'?' 本':' 篇');
+ el('query').placeholder=['政史','易学'].includes(category)?'搜索书名或作者…':'搜索文章标题…';
+ el('total').textContent='共 '+results.length.toLocaleString()+(['政史','易学'].includes(category)?' 本':' 篇');
  document.querySelector('button[onclick="surprise()"]').disabled=!results.length;
  sizes.disconnect();
  list.replaceChildren();
@@ -105,7 +106,7 @@ function appendBatch(){
  offset+=cards.length;
  more.hidden=offset===results.length;
  el('progress').textContent=!offset?'未找到文章，请换个关键词或栏目。':
-  more.hidden?'已看完全部 '+offset+(category==='政史'?' 本':' 篇'):'已加载 '+offset+' / '+results.length+(category==='政史'?' 本':' 篇');
+  more.hidden?'已看完全部 '+offset+(['政史','易学'].includes(category)?' 本':' 篇'):'已加载 '+offset+' / '+results.length+(['政史','易学'].includes(category)?' 本':' 篇');
 }
 function showArchive(){history.replaceState(null,'',location.pathname);topic='';category='全部';archive=true;el('query').value='';render();el('cats').scrollIntoView()}
 function surprise(){if(!results.length)return;let arr=results;window.open(readingUrl(arr[Math.floor(Math.random()*arr.length)][3]),'_blank','noopener')}
@@ -114,7 +115,7 @@ el('query').oninput=render;
 el('back').onclick=()=>window.scrollTo(0,0);
 window.addEventListener('scroll',()=>{el('back').hidden=window.scrollY<700},{passive:true});
 render();
-if(category==='政史')el('cats').scrollIntoView();
+if(['政史','易学'].includes(category))el('cats').scrollIntoView();
 if('IntersectionObserver' in window){
  const observer=new IntersectionObserver(entries=>{
   if(entries.some(e=>e.isIntersecting)&&offset<results.length)appendBatch();
